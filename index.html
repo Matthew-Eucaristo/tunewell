@@ -4,21 +4,30 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Tunewell</title>
-<meta name="description" content="Free, open-source instrument tuner that runs in your browser. Guitar, bass, violin, viola, cello, ukulele, mandolin, banjo, piano and chromatic. No ads, no install, audio never leaves your device.">
+<meta name="description" content="Free, open-source instrument tuner that runs in your browser. Accurate across guitar, bass, violin, viola, cello, ukulele, mandolin, banjo, piano and chromatic — even on noisy rooms and phone mics. No ads, no install, audio never leaves your device.">
 <meta name="theme-color" content="#eef1f4" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#101418" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Tunewell">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
 <style>
-/* Layout: one narrow column, display on top, meter in the middle, strings at the thumb. */
+/* Layout: one narrow column, display on top, needle+strobe meter in the middle, strings at the thumb, collapsible tools below. */
 :root {
   --bg: #eef1f4;
   --surface: #ffffff;
+  --surface-2: #f6f8fa;
   --ink: #14191f;
   --muted: #5d6874;
   --line: #d3d9e0;
   --accent: #c2680c;        /* needle, rosin amber */
+  --accent-soft: rgba(194,104,12,.14);
   --good: #13834a;          /* in tune */
   --good-soft: rgba(19,131,74,.14);
-  --off: #b4382f;           /* far off */
+  --off: #b4382f;           /* far off / clipping */
+  --off-soft: rgba(180,56,47,.12);
   --font-display: ui-rounded, "SF Pro Rounded", "Nunito", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --font-body: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
   --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
@@ -26,47 +35,55 @@
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #101418; --surface: #182027; --ink: #e8edf2; --muted: #93a0ad; --line: #2b3640;
-    --accent: #f0a04b; --good: #3fd08a; --good-soft: rgba(63,208,138,.16); --off: #ff7a6e;
+    --bg: #101418; --surface: #182027; --surface-2: #141b22; --ink: #e8edf2; --muted: #93a0ad; --line: #2b3640;
+    --accent: #f0a04b; --accent-soft: rgba(240,160,75,.16);
+    --good: #3fd08a; --good-soft: rgba(63,208,138,.16);
+    --off: #ff7a6e; --off-soft: rgba(255,122,110,.15);
     color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
-  --bg: #101418; --surface: #182027; --ink: #e8edf2; --muted: #93a0ad; --line: #2b3640;
-  --accent: #f0a04b; --good: #3fd08a; --good-soft: rgba(63,208,138,.16); --off: #ff7a6e;
+  --bg: #101418; --surface: #182027; --surface-2: #141b22; --ink: #e8edf2; --muted: #93a0ad; --line: #2b3640;
+  --accent: #f0a04b; --accent-soft: rgba(240,160,75,.16);
+  --good: #3fd08a; --good-soft: rgba(63,208,138,.16);
+  --off: #ff7a6e; --off-soft: rgba(255,122,110,.15);
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
-html, body { height: 100%; }
+html, body { min-height: 100%; }
 body {
   margin: 0; background: var(--bg); color: var(--ink);
   font: 15px/1.45 var(--font-body);
   -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  overflow-x: clip;
 }
 .app {
-  max-width: 520px; min-height: 100%; margin: 0 auto;
-  display: flex; flex-direction: column; gap: 18px;
-  padding-block: max(14px, env(safe-area-inset-top, 0px)) max(18px, env(safe-area-inset-bottom, 0px));
-  padding-left: max(16px, env(safe-area-inset-left, 0px));
-  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  max-width: 520px; min-height: 100vh; min-height: 100dvh; margin: 0 auto;
+  display: flex; flex-direction: column; gap: 14px;
+  padding-block: max(12px, env(safe-area-inset-top, 0px)) max(18px, env(safe-area-inset-bottom, 0px));
+  padding-left: max(14px, env(safe-area-inset-left, 0px));
+  padding-right: max(14px, env(safe-area-inset-right, 0px));
 }
-header { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.brand { font: 700 19px/1 var(--font-display); letter-spacing: -.01em; margin-right: auto; }
-.brand small { font: 500 11px/1 var(--font-mono); color: var(--muted); letter-spacing: .06em; margin-left: 6px; text-transform: uppercase; }
-select, button { font: inherit; color: inherit; }
+header { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.brand { font: 700 19px/1 var(--font-display); letter-spacing: -.01em; margin-right: auto; white-space: nowrap; }
+.brand small { font: 500 10px/1 var(--font-mono); color: var(--muted); letter-spacing: .06em; margin-left: 5px; text-transform: uppercase; }
+select, button { font: inherit; color: inherit; touch-action: manipulation; }
 select {
   appearance: none; -webkit-appearance: none;
   background: var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23889' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right 10px center;
-  border: 1px solid var(--line); border-radius: 10px; padding: 8px 28px 8px 12px; font-weight: 600;
+  border: 1px solid var(--line); border-radius: 10px; padding: 0 28px 0 11px; min-height: 40px; font-weight: 600; font-size: 14px; max-width: 100%;
 }
-.ref { display: flex; align-items: center; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
-.ref button { border: 0; background: none; width: 32px; height: 36px; cursor: pointer; font-size: 18px; color: var(--muted); }
-.ref span { font: 600 13px/1 var(--font-mono); font-variant-numeric: tabular-nums; min-width: 74px; text-align: center; }
-button:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.ref { display: flex; align-items: center; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); min-height: 40px; }
+.ref button { border: 0; background: none; width: 34px; height: 38px; cursor: pointer; font-size: 18px; color: var(--muted); display: grid; place-items: center; }
+.ref span { font: 600 12px/1 var(--font-mono); font-variant-numeric: tabular-nums; min-width: 72px; text-align: center; }
+button:focus-visible, select:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+button:disabled { opacity: .55; cursor: not-allowed; }
 
-.display { text-align: center; padding-block: 8px 0; }
+.display { text-align: center; padding-block: 4px 0; position: relative; }
+.note-row { display: inline-flex; align-items: center; justify-content: center; gap: 10px; }
 .note {
-  font: 800 clamp(96px, 30vw, 148px)/1 var(--font-display); letter-spacing: -.04em;
+  font: 800 clamp(84px, 27vw, 136px)/1 var(--font-display); letter-spacing: -.04em;
   display: inline-flex; align-items: flex-start; justify-content: center; min-height: 1em;
   transition: color .15s;
 }
@@ -74,56 +91,149 @@ button:focus-visible, select:focus-visible { outline: 2px solid var(--accent); o
 .note .acc { font-size: .5em; margin-top: .06em; }
 .idle .note { color: var(--line); }
 .intune .note { color: var(--good); }
-.readout { display: flex; justify-content: center; gap: 18px; font: 500 14px/1 var(--font-mono); color: var(--muted); font-variant-numeric: tabular-nums; margin-top: 6px; }
+.readout {
+  display: flex; justify-content: center; align-items: center; gap: 16px; flex-wrap: wrap;
+  font: 500 14px/1.2 var(--font-mono); color: var(--muted); font-variant-numeric: tabular-nums; margin-top: 6px;
+}
 .readout b { color: var(--ink); font-weight: 600; }
-.status { margin-top: 12px; font-weight: 600; min-height: 1.5em; color: var(--muted); }
+.badge {
+  display: inline-flex; align-items: center; gap: 4px; font: 600 11px/1 var(--font-mono);
+  padding: 4px 8px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--muted);
+}
+.badge.good { color: var(--good); border-color: var(--good); background: var(--good-soft); }
+.badge.warn { color: var(--off); border-color: var(--off); background: var(--off-soft); }
+.badge[hidden] { display: none; }
+.status { margin-top: 8px; font-weight: 600; min-height: 1.45em; color: var(--muted); font-size: 14px; }
 .intune .status { color: var(--good); }
 .far .status { color: var(--off); }
 
-.meter { position: relative; height: 74px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); overflow: hidden; }
-.meter .zone { position: absolute; top: 0; bottom: 0; left: calc(50% - 3%); width: 6%; background: var(--good-soft); }
+.meter { position: relative; height: 84px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); overflow: hidden; }
+.meter .zone { position: absolute; top: 0; bottom: 0; left: calc(50% - var(--zone, 3%)); width: calc(var(--zone, 3%) * 2); background: var(--good-soft); }
+.meter canvas.strobe { position: absolute; left: 0; right: 0; top: 22px; height: 26px; width: 100%; display: block; opacity: .9; }
 .meter svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .meter .tick { stroke: var(--line); }
 .meter .tick.major { stroke: var(--muted); }
 .meter text { fill: var(--muted); font: 500 9px var(--font-mono); }
 /* Full-width track moved with transform (set per frame in app.js); the bar is its ::before.
-   No transition on the transform: app.js already smooths, and a CSS transition would add ~90 ms of lag. */
-.needle { position: absolute; top: 8px; bottom: 8px; left: 0; right: 0; will-change: transform; transition: opacity .3s; }
+   No transition on transform: app.js smooths with a 1€ filter, and CSS transition would add lag. */
+.needle { position: absolute; top: 20px; bottom: 8px; left: 0; right: 0; will-change: transform; transition: opacity .25s; pointer-events: none; }
 .needle::before {
   content: ''; position: absolute; top: 0; bottom: 0; left: 50%; width: 4px; margin-left: -2px;
   background: var(--accent); border-radius: 2px; transition: background .15s;
 }
 .idle .needle { opacity: .15; }
 .intune .needle::before { background: var(--good); box-shadow: 0 0 0 6px var(--good-soft); }
+.meter[data-mode="needle"] canvas.strobe { display: none; }
+.meter[data-mode="strobe"] .needle { display: none; }
+.meter[data-mode="strobe"] canvas.strobe { top: 20px; height: 32px; }
 
-.trace { width: 100%; height: 64px; display: block; border-radius: 10px; }
+.trace { width: 100%; height: 54px; display: block; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); }
 
-.strings { display: grid; grid-template-columns: repeat(auto-fit, minmax(52px, 1fr)); gap: 8px; }
-.strings button {
-  border: 1px solid var(--line); background: var(--surface); border-radius: 12px; padding: 10px 4px 8px;
-  cursor: pointer; display: grid; gap: 2px; justify-items: center; transition: border-color .15s, background .15s;
+.strings-bar { display: grid; gap: 6px; }
+.strings-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.hint { font-size: 12px; color: var(--muted); margin: 0; }
+.mini-actions { display: flex; gap: 6px; align-items: center; flex-shrink: 0; }
+.pill-btn {
+  border: 1px solid var(--line); background: var(--surface); border-radius: 999px;
+  padding: 5px 10px; min-height: 30px; font: 600 12px/1 var(--font-body); color: var(--muted); cursor: pointer;
 }
-.strings button b { font: 700 20px/1 var(--font-display); }
-.strings button small { font: 500 10px/1 var(--font-mono); color: var(--muted); font-variant-numeric: tabular-nums; }
+.pill-btn.on { color: var(--ink); border-color: var(--ink); background: var(--surface-2); }
+.pill-btn.accent { color: var(--accent); border-color: var(--accent); background: var(--accent-soft); }
+
+.strings { display: grid; grid-template-columns: repeat(var(--cols, 7), minmax(0, 1fr)); gap: 7px; }
+.strings button {
+  position: relative; min-width: 0;
+  border: 1px solid var(--line); background: var(--surface); border-radius: 12px; padding: 10px 3px 8px; min-height: 52px;
+  cursor: pointer; display: grid; gap: 2px; justify-items: center; align-content: center; transition: border-color .15s, background .15s;
+}
+.strings button b { font: 700 18px/1 var(--font-display); white-space: nowrap; }
+.strings button b sub { font-size: .58em; font-weight: 600; color: var(--muted); margin-left: 1px; vertical-align: baseline; }
+.strings button small { font: 500 10px/1 var(--font-mono); color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .strings button.target { border-color: var(--accent); }
 .strings button.target.ok { border-color: var(--good); background: var(--good-soft); }
+.strings button.done::after {
+  content: '✓'; position: absolute; top: 3px; right: 5px; font: 700 10px/1 var(--font-body); color: var(--good);
+}
 .strings button.locked { border-width: 2px; padding: 9px 3px 7px; }
-.strings .auto { font: 600 12px/1 var(--font-body); color: var(--muted); align-content: center; }
+.strings button.playing { border-color: var(--accent); background: var(--accent-soft); }
+.strings .auto { font: 600 12px/1 var(--font-body); color: var(--muted); }
 .strings .auto.on { color: var(--ink); border-color: var(--ink); }
-.hint { font-size: 12px; color: var(--muted); text-align: center; margin: -8px 0 0; }
 
+.cta-row { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+.cta-row.single { grid-template-columns: 1fr; }
 .start {
-  border: 0; border-radius: 14px; padding: 16px; cursor: pointer;
-  background: var(--ink); color: var(--bg); font: 700 17px/1 var(--font-display);
+  border: 0; border-radius: 14px; padding: 14px 16px; min-height: 50px; cursor: pointer;
+  background: var(--ink); color: var(--bg); font: 700 16px/1 var(--font-display);
 }
 .start.stop { background: var(--surface); color: var(--ink); border: 1px solid var(--line); }
-.level { height: 3px; border-radius: 2px; background: var(--line); overflow: hidden; }
-.level i { display: block; height: 100%; width: calc(var(--lvl, 0) * 100%); background: var(--muted); transition: width .08s; }
-.msg { font-size: 13px; text-align: center; color: var(--muted); margin: 0; min-height: 1.4em; }
+.resume-btn {
+  border: 1px solid var(--accent); border-radius: 14px; padding: 0 14px; min-height: 50px; cursor: pointer;
+  background: var(--accent-soft); color: var(--accent); font: 700 13px/1 var(--font-body);
+}
+.resume-btn[hidden] { display: none; }
+
+.signal-row { display: grid; gap: 5px; }
+.level { height: 5px; border-radius: 3px; background: var(--line); overflow: hidden; }
+.level i { display: block; height: 100%; width: calc(var(--lvl, 0) * 100%); background: var(--muted); transition: width .06s, background .12s; }
+.level.active i { background: var(--good); }
+.level.clip i { background: var(--off); }
+.msg { font-size: 13px; text-align: center; color: var(--muted); margin: 0; min-height: 1.35em; }
 .msg.err { color: var(--off); }
-footer { margin-top: auto; font-size: 12px; color: var(--muted); text-align: center; display: grid; gap: 4px; }
-footer a { color: inherit; }
-@media (prefers-reduced-motion: reduce) { .needle, .level i { transition: none; } }
+.msg.warn { color: var(--accent); }
+
+.tools {
+  border: 1px solid var(--line); border-radius: 14px; background: var(--surface); overflow: hidden;
+}
+.tools summary {
+  list-style: none; cursor: pointer; padding: 12px 14px; min-height: 44px;
+  display: flex; align-items: center; justify-content: space-between;
+  font: 600 13px/1 var(--font-body); color: var(--ink); user-select: none;
+}
+.tools summary::-webkit-details-marker { display: none; }
+.tools summary small { font: 500 11px/1 var(--font-mono); color: var(--muted); }
+.tools-body {
+  border-top: 1px solid var(--line); padding: 12px 14px; display: grid; gap: 12px;
+}
+.tool-group { display: grid; gap: 6px; }
+.tool-label { display: flex; justify-content: space-between; align-items: center; font: 600 11px/1 var(--font-mono); text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+.tool-row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.tool-row select { flex: 1; min-width: 160px; font-weight: 500; min-height: 38px; font-size: 13px; }
+.btn {
+  border: 1px solid var(--line); background: var(--surface-2); border-radius: 10px;
+  padding: 0 12px; min-height: 38px; font: 600 13px/1 var(--font-body); cursor: pointer;
+}
+.btn.primary { border-color: var(--ink); background: var(--ink); color: var(--bg); }
+.btn.active { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+.seg {
+  display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--surface-2);
+}
+.seg button {
+  border: 0; border-right: 1px solid var(--line); background: transparent;
+  padding: 0 10px; min-height: 36px; font: 600 12px/1 var(--font-body); cursor: pointer; color: var(--muted);
+}
+.seg button:last-child { border-right: 0; }
+.seg button.on { background: var(--surface); color: var(--ink); }
+.tool-note { font: 500 12px/1.35 var(--font-mono); color: var(--muted); margin: 0; min-height: 1.2em; }
+.cal-progress { height: 4px; border-radius: 2px; background: var(--line); overflow: hidden; }
+.cal-progress[hidden] { display: none; }
+.cal-progress i { display: block; height: 100%; width: calc(var(--p, 0) * 100%); background: var(--accent); transition: width .08s; }
+
+footer { margin-top: auto; font-size: 11px; color: var(--muted); text-align: center; display: grid; gap: 3px; padding-top: 4px; }
+footer .diag { font-family: var(--font-mono); }
+@media (max-width: 480px) {
+  #preset { order: 3; flex: 1 0 100%; }
+}
+@media (max-width: 420px) {
+  .app { gap: 11px; }
+  .brand small { display: none; }
+  .strings { gap: 5px; }
+  .strings button { padding: 8px 2px 7px; }
+  .strings button b { font-size: 16px; }
+  .strings button small { font-size: 9px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .needle, .level i, .cal-progress i { transition: none; }
+}
 </style>
 </head>
 <body>
@@ -140,29 +250,133 @@ footer a { color: inherit; }
   </header>
 
   <section class="display" aria-live="polite">
-    <div class="note" id="note">–</div>
-    <div class="readout"><span><b id="cents">±0</b> cents</span><span><b id="hz">—</b> Hz</span></div>
+    <div class="note-row">
+      <div class="note" id="note">–</div>
+    </div>
+    <div class="readout">
+      <span><b id="cents">±0</b> cents</span>
+      <span><b id="hz">—</b> Hz</span>
+      <span class="badge" id="capoBadge" hidden></span>
+      <span class="badge good" id="calBadge" hidden>Cal</span>
+      <span class="badge warn" id="clipBadge" hidden>Clip</span>
+    </div>
     <div class="status" id="status">Tap Start, then play one string</div>
   </section>
 
-  <div class="meter" aria-hidden="true">
-    <div class="zone"></div>
+  <div class="meter" id="meter" data-mode="both" aria-hidden="true">
+    <div class="zone" id="zone"></div>
+    <canvas class="strobe" id="strobe"></canvas>
     <svg id="scale" preserveAspectRatio="none"></svg>
     <div class="needle" id="needle"></div>
   </div>
 
   <canvas class="trace" id="trace" aria-label="Pitch over the last few seconds"></canvas>
 
-  <div class="strings" id="strings"></div>
-  <p class="hint" id="hint"></p>
+  <div class="strings-bar">
+    <div class="strings-head">
+      <p class="hint" id="hint"></p>
+      <div class="mini-actions">
+        <button class="pill-btn" id="toneMode" aria-pressed="false" title="Play reference pitch tones when tapping strings">Tone</button>
+        <button class="pill-btn" id="clearDone" hidden title="Clear in-tune string checkmarks">Reset ✓</button>
+      </div>
+    </div>
+    <div class="strings" id="strings"></div>
+  </div>
 
-  <button class="start" id="start">Start tuner</button>
-  <div class="level" aria-hidden="true"><i id="level"></i></div>
-  <p class="msg" id="msg">Audio is analysed on this device and never uploaded.</p>
+  <div class="cta-row single" id="ctaRow">
+    <button class="start" id="start">Start tuner</button>
+    <button class="resume-btn" id="resume" hidden>Tap to resume</button>
+  </div>
+
+  <div class="signal-row">
+    <div class="level" id="levelWrap" aria-hidden="true"><i id="level"></i></div>
+    <p class="msg" id="msg">Audio is analysed on this device and never uploaded.</p>
+  </div>
+
+  <details class="tools" id="tools">
+    <summary>
+      <span>Tools &amp; Auto-Calibrate</span>
+      <small id="toolsSummary">Room · A4 · Mic · Display</small>
+    </summary>
+    <div class="tools-body">
+      <div class="tool-group">
+        <div class="tool-label"><span>Microphone</span><span id="micRate">—</span></div>
+        <div class="tool-row">
+          <select id="micSelect" aria-label="Microphone input">
+            <option value="">Default microphone</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="tool-group">
+        <div class="tool-label"><span>Room &amp; Hum Auto-Calibrate</span><span id="calState">Uncalibrated</span></div>
+        <div class="tool-row">
+          <button class="btn primary" id="calRoomBtn">Calibrate room (1.5s)</button>
+          <button class="btn" id="calClearBtn" hidden>Clear</button>
+        </div>
+        <div class="cal-progress" id="calProgWrap" hidden><i id="calProg"></i></div>
+        <p class="tool-note" id="calNote">Stay quiet for 1.5s to cancel fan noise and 50/60 Hz hum.</p>
+      </div>
+
+      <div class="tool-group">
+        <div class="tool-label"><span>Reference A4 Calibration</span><span id="a4Detail">440.0 Hz</span></div>
+        <div class="tool-row">
+          <button class="btn" id="matchA4Btn">Match A4 from sound</button>
+          <button class="btn" id="a4ResetBtn">440</button>
+        </div>
+        <div class="tool-row" id="a4Presets">
+          <button class="pill-btn" data-a4="415">415</button>
+          <button class="pill-btn" data-a4="432">432</button>
+          <button class="pill-btn" data-a4="440">440</button>
+          <button class="pill-btn" data-a4="442">442</button>
+          <button class="pill-btn" data-a4="444">444</button>
+        </div>
+        <p class="tool-note" id="a4Note">Hold a steady note from a piano, fork, or synth to match A4.</p>
+      </div>
+
+      <div class="tool-group">
+        <div class="tool-label"><span>Transpose / Capo</span><span id="capoVal">0 st</span></div>
+        <div class="tool-row">
+          <button class="btn" id="capoDown" aria-label="Lower transpose">−1</button>
+          <button class="btn" id="capoZero">Off</button>
+          <button class="btn" id="capoUp" aria-label="Raise transpose">+1</button>
+        </div>
+      </div>
+
+      <div class="tool-group">
+        <div class="tool-label"><span>Meter · Tolerance · Accidentals · Theme</span></div>
+        <div class="tool-row">
+          <div class="seg" role="group" aria-label="Meter mode" id="meterSeg">
+            <button data-meter="both">Both</button>
+            <button data-meter="needle">Needle</button>
+            <button data-meter="strobe">Strobe</button>
+          </div>
+          <div class="seg" role="group" aria-label="In-tune tolerance" id="tolSeg">
+            <button data-tol="1">±1¢</button>
+            <button data-tol="3">±3¢</button>
+            <button data-tol="5">±5¢</button>
+          </div>
+        </div>
+        <div class="tool-row">
+          <div class="seg" role="group" aria-label="Accidentals" id="accSeg">
+            <button data-acc="auto">Auto</button>
+            <button data-acc="sharp">♯</button>
+            <button data-acc="flat">♭</button>
+          </div>
+          <div class="seg" role="group" aria-label="Theme" id="themeSeg">
+            <button data-theme="auto">Auto</button>
+            <button data-theme="light">Light</button>
+            <button data-theme="dark">Dark</button>
+          </div>
+          <button class="pill-btn" id="hapticBtn" aria-pressed="true">Haptic</button>
+        </div>
+      </div>
+    </div>
+  </details>
 
   <footer>
-    <span id="diag">Works in Chrome, Safari, Firefox and Edge on phone or desktop.</span>
-    <span>Free and open source · MIT license</span>
+    <span class="diag" id="diag">Works offline on Android, iOS, and desktop.</span>
+    <span>Free and open source · Zero tracking · MIT license</span>
   </footer>
 </div>
 <script src="pitch.js"></script>
